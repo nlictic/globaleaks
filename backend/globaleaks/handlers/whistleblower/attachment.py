@@ -1,11 +1,12 @@
 # Handler dealing with submissions file uploads and subsequent submissions attachments
 from nacl.encoding import Base64Encoder
 
-from globaleaks.state import State
 from globaleaks import models
 from globaleaks.handlers.base import BaseHandler
 from globaleaks.models import serializers
 from globaleaks.orm import transact
+from globaleaks.rest import errors
+from globaleaks.state import State
 from globaleaks.utils.crypto import GCE
 from globaleaks.utils.utility import datetime_now
 
@@ -61,6 +62,9 @@ class SubmissionAttachment(BaseHandler):
     upload_handler = True
 
     def post(self):
+        if self.session is None:
+            raise errors.NotAuthenticated
+
         self.uploaded_file['submission'] = True
         self.session.files.append(self.uploaded_file)
 
@@ -73,6 +77,9 @@ class PostSubmissionAttachment(SubmissionAttachment):
     upload_handler = True
 
     def post(self):
+        if self.session is None:
+            raise errors.NotAuthenticated
+
         self.uploaded_file['submission'] = False
 
         return register_ifile_on_db(self.request.tid, self.session.user_id, self.uploaded_file)
